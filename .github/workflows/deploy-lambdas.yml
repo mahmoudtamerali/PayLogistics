@@ -18,9 +18,18 @@ env:
   ZIP_FILE: /tmp/api-action-deployed-zip.zip
 
 jobs:
+  scan:
+    uses: ./.github/workflows/security-scan.yml
+    permissions:
+      contents: read
+
   deploy:
+    needs: scan
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
