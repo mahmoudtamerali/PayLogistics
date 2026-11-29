@@ -6,7 +6,6 @@ on:
       - main
     paths:
       - "api/**"
-      - ".github/workflows/deploy-lambdas.yml"
   workflow_dispatch: {}
 
 permissions:
