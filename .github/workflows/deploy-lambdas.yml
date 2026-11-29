@@ -1,0 +1,91 @@
+name: Deploy SecureCare Lambdas
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "api/**"
+      - ".github/workflows/deploy-lambdas.yml"
+  workflow_dispatch: {}
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: eu-west-1
+  LAMBDA_DIR: api/lambdas
+  ZIP_FILE: /tmp/api-acion-deployed-zip.zip
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_LAMBDA_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Build Lambda deployment zip
+        run: |
+          set -euo pipefail
+          BUILD_DIR="/tmp/lambda_build"
+          rm -rf "$BUILD_DIR" "${{ env.ZIP_FILE }}"
+          mkdir -p "$BUILD_DIR"
+
+          if [ -f "${{ env.LAMBDA_DIR }}/requirements.txt" ] && grep -qvE '^\s*(#|$)' "${{ env.LAMBDA_DIR }}/requirements.txt"; then
+            pip install \
+              --platform manylinux2014_x86_64 \
+              --implementation cp \
+              --python-version 3.12 \
+              --only-binary=:all: \
+              --target "$BUILD_DIR" \
+              -r "${{ env.LAMBDA_DIR }}/requirements.txt"
+          fi
+
+          cp -r "${{ env.LAMBDA_DIR }}/." "$BUILD_DIR/"
+          find "$BUILD_DIR" -type d -name "__pycache__" -exec rm -rf {} +
+          find "$BUILD_DIR" -type f -name "*.pyc" -delete
+          rm -rf "$BUILD_DIR/tests" "$BUILD_DIR/.pytest_cache"
+
+          (
+            cd "$BUILD_DIR"
+            zip -rq "${{ env.ZIP_FILE }}" .
+          )
+
+      - name: Update all SecureCare Lambda functions
+        run: |
+          set -euo pipefail
+          FUNCTIONS=(
+            "securecare-appointments"
+            "securecare-assignments"
+            "securecare-audit"
+            "securecare-cognito-sync"
+            "securecare-erase"
+            "securecare-export"
+            "securecare-files"
+            "securecare-patients"
+            "securecare-visit-notes"
+            "securecare-incident"
+          )
+
+          for fn in "${FUNCTIONS[@]}"; do
+            echo "==> Updating $fn in ${{ env.AWS_REGION }} using ${{ env.ZIP_FILE }} ..."
+            aws lambda update-function-code \
+              --region "${{ env.AWS_REGION }}" \
+              --function-name "$fn" \
+              --zip-file "fileb://${{ env.ZIP_FILE }}" \
+              --query '{FunctionName:FunctionName,Runtime:Runtime,Handler:Handler,LastModified:LastModified}' \
+              --output table
+          done
