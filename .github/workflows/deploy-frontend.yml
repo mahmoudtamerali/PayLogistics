@@ -1,5 +1,4 @@
-# Publish the static frontend to S3 (T98, first version: no CloudFront yet).
-# The security scan must pass first; the bucket is then mirrored from frontend/.
+# Publish the static frontend to S3 and invalidate CloudFront cache after security scans pass.
 name: deploy-frontend
 
 on:
@@ -7,6 +6,7 @@ on:
     branches: ["main"]
     paths:
       - "frontend/**"
+      - ".github/workflows/deploy-frontend.yml"
   workflow_dispatch: {}
 
 permissions:
@@ -30,7 +30,8 @@ jobs:
       contents: read
       id-token: write # Required for AWS OIDC
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
 
       - name: Configure AWS Credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
@@ -41,3 +42,14 @@ jobs:
       - name: "Publish to S3 (mirror: replaces changed files, removes deleted ones)"
         run: |
           aws s3 sync frontend/ "s3://${BUCKET}/" --delete --exclude "README.md"
+
+      - name: Invalidate CloudFront cache
+        run: |
+          DIST_ID="${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}"
+          if [ -z "$DIST_ID" ]; then
+            echo "Error: CLOUDFRONT_DISTRIBUTION_ID variable is empty."
+            exit 1
+          fi
+          aws cloudfront create-invalidation \
+            --distribution-id "$DIST_ID" \
+            --paths "/*"
