@@ -30,18 +30,18 @@ is parked at the end as requested.
 | T18 | DevSecOps | Gitleaks secrets scan in CI | T13 | **Done** — configured and passed in the latest recorded security scan. |
 | T19 | DevSecOps | Semgrep or CodeQL SAST in CI | T13 | **Done** — Semgrep is configured and passed in the latest recorded security scan. |
 | T20 | DevSecOps | Trivy dependency and Checkov infrastructure scans in CI | T13 | **Done** — both are configured; Trivy blocks fixable HIGH/CRITICAL findings, while Checkov reports only. |
-| T21 | Lead + AppSec | Review/tune checks to block real problems without noise | T18, T19, T20 | **Done (technical review)** — thresholds and tuning decisions are recorded below; Lead/AppSec may add their approval record. |
+| T21 | Lead + AppSec | Review/tune checks to block real problems without noise | T18, T19, T20 | **Done (technical review)** — scan thresholds and the first ZAP report findings are reviewed below; owner sign-off is deferred. |
 | T22 | API + Container | Prepare infrastructure-as-code modules | T12 | **(waited for Yusef)** — module code exists; completion is parked. |
 | T23 | Lead | ECR repositories with scan-on-push | T12 | **(waited for Yusef)** — Terraform provisioning/configuration verification is parked. |
 | T24 | DevSecOps | Build stage: build and scan images | T13, T23 | **Done** — scanner image rebuild and image-gate workflows build and scan images; recorded runs passed. |
 | T25 | DevSecOps | Sign images with Cosign | T24 | **Done** — the scanner rebuild workflow signs the pushed image; a scheduled run passed. |
 | T26 | DevSecOps | Deploy stage with approval | T12, T13 | **Blocked on repository admin setup** — all AWS-write jobs now wait for a `production` environment approval; the environment reviewer and `PRODUCTION_APPROVAL_CONFIGURED=true` must be configured by a repository admin before deploy jobs can proceed. |
 | T27 | Compliance | Control matrix v1 and risk register v1 | T06, T07 | **Drafts prepared; Compliance sign-off deferred** — [control-matrix v1 draft](../../docs/phase1-control-matrix-v1.md) and [risk-register v1 draft](../../docs/risk-register-v1.md) are ready for review; they are not approved or treated as complete. |
-| T28 | AppSec | OWASP ZAP baseline scan in pipeline | T14, T26 | **Running in GitHub Actions; report fix in this PR** — the initial baseline ran but exposed a write-permission issue for the HTML artifact; the workflow now uses an isolated writable temp directory and fails if the report is missing. |
+| T28 | AppSec | OWASP ZAP baseline scan in pipeline | T14, T26 | **Done** — GitHub Actions run 46321843499 completed the baseline and uploaded `zap-baseline-report` for seven days; the report records warnings and limited 403 coverage, detailed below. |
 | T29 | AppSec | Threat model and secure coding checklist | T06 | **Done (deliverables prepared)** — [threat model and secure-coding checklist](../../docs/threat-model-and-secure-coding-checklist.md) added. |
 | T30 | DevSecOps | Secrets handling plan (Secrets Manager, no keys in code) | T18 | **Done** — [secret-rotation.md](../../docs/secret-rotation.md) documents secret handling; GitHub AWS access uses OIDC rather than long-lived AWS keys. |
 | T31 | DevSecOps | Deploy any tag to a separate weak-v1 demo stack | T26 | **Parked for Yusef/infra** — a separate demo stack is not provisioned; do not deploy a demo tag into production resources. |
-| T32 | DevSecOps | Planted-secret demo showing the pipeline catches it | T18, T20, T24 | **Workflow prepared; GitHub run pending** — the synthetic canary was tested locally; [demo workflow](./planted-secret-demo.yml) runs on its PR and generates the key only in runner temp storage. |
+| T32 | DevSecOps | Planted-secret demo showing the pipeline catches it | T18, T20, T24 | **Done** — [demo workflow](./planted-secret-demo.yml) passed in GitHub run 46321843519; the synthetic key was generated only in runner temp storage and redacted. |
 | T33 | DevSecOps | Pipeline architecture document | T24, T25, T26, T28 | **Done (documented)** — this README now records the scan, approval, deploy, image-gate, and ZAP architecture. |
 | T34 | Lead | Gate 1 passed | T21, T22, T25, T27–T33 | **Not passed; sign-off deferred** — Lead requested skipping human sign-offs; Yusef-dependent work remains parked. |
 
@@ -57,8 +57,12 @@ is parked at the end as requested.
 - **OWASP ZAP:** keep baseline findings report-only for initial rollout (`-I`); execution
   errors fail the scan job and the report is retained for seven days.
 
-No threshold was weakened to make a run pass. Revisit Checkov and ZAP severities after
-the IaC baseline and first ZAP report are reviewed.
+The first ZAP report (run 46321843499) had **0 FAIL, 2 WARN, 66 PASS**. Warnings included
+missing Strict-Transport-Security and non-storable-content alerts; the root, `robots.txt`,
+and `sitemap.xml` returned 403, limiting spider coverage. Keep the report-only baseline,
+triage these warnings, and provide a safe 200-response API health/documentation path for
+better coverage before treating this as a comprehensive DAST result. No threshold was
+weakened to make a run pass.
 
 ## Completed and verified
 
@@ -67,12 +71,12 @@ the IaC baseline and first ZAP report are reviewed.
   Gitleaks, Semgrep, and Trivy completed successfully; Checkov is report-only.
   This run predates the OWASP ZAP step added below.
 - **PR security scan and canary:** the first PR run passed Gitleaks, Semgrep, Trivy,
-  Checkov, and the ZAP baseline (run
-  [46321449810](https://github.com/mahmoudtamerali/PayLogistics/actions/runs/46321449810)).
-  ZAP logged two 403 spider warnings for the API root/sitemap, and the HTML report was
-  not writable in that run; the current change makes report creation/upload verifiable.
-  The synthetic-secret detection workflow also passed
-  ([run 46321449852](https://github.com/mahmoudtamerali/PayLogistics/actions/runs/46321449852)).
+  Checkov, and the ZAP baseline in
+  [run 46321843499](https://github.com/mahmoudtamerali/PayLogistics/actions/runs/46321843499).
+  The `zap-baseline-report` artifact was uploaded and is retained for seven days. The
+  earlier run exposed and led to a fix for report-directory permissions.
+- **Planted-secret demo:** the GitHub-hosted Gitleaks canary passed in
+  [run 46321843519](https://github.com/mahmoudtamerali/PayLogistics/actions/runs/46321843519).
 - **Frontend deployment:** run 46304335258 passed on 2026-11-29
   ([run details](https://github.com/mahmoudtamerali/PayLogistics/actions/runs/46304335258)).
   OIDC authentication, S3 sync, and CloudFront invalidation all completed.
@@ -93,14 +97,12 @@ the IaC baseline and first ZAP report are reviewed.
   the update step succeeding.
 - **Lambda target review:** the current workflow lists ten function names below.
   Confirm the intended targets before running a deployment.
-- **First OWASP ZAP result:** the passive baseline runs from the GitHub-hosted
-  Actions runner when `ZAP_TARGET_URL` is set. Its first report will be available
-  after these workflow changes are pushed and the updated security workflow runs.
+- **ZAP coverage:** the baseline ran and its report is uploaded; the API root and
+  sitemap returned 403, so AppSec should provide a safe public health/docs path before
+  claiming comprehensive endpoint coverage.
 - **Production approval configuration:** the workflow jobs fail closed until a repository
   admin creates the `production` environment with `Amr-Khaled-Ahmed` as a required
   reviewer and sets the repository variable `PRODUCTION_APPROVAL_CONFIGURED=true`.
-- **Planted-secret demonstration:** the PR run will execute after these changes are
-  pushed; the canary is generated in runner temp storage and is never committed.
 - **Scanner rebuild security gate:** the rebuild now waits for the reusable
   security scan; verify this ordering in the next scheduled or manually started run.
 - **Image gate on the latest code:** the recorded pass was for a pull request, not
