@@ -1,4 +1,5 @@
 # Source security scans: secrets (Gitleaks), SAST (Semgrep), SCA/FS (Trivy), and IaC (Checkov).
+# Semgrep and Trivy scan the repository root, including api/.
 # Gitleaks, Semgrep (ERROR severity) and Trivy (fixable HIGH/CRITICAL) block the run.
 # Checkov reports only, but a broken Checkov run now fails the step.
 name: security-scan
@@ -9,7 +10,7 @@ on:
   pull_request:
     branches: ["main"]
   workflow_dispatch: {}
-  workflow_call: {} # Lets deploy-frontend run this scan before publishing
+  workflow_call: {} # Lets deploy workflows run this scan before publishing
 
 permissions:
   contents: read
