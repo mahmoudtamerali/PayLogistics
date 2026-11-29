@@ -22,8 +22,27 @@ jobs:
     permissions:
       contents: read
 
-  deploy:
+  approval:
     needs: scan
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+    steps:
+      - name: Require production approval to be configured
+        env:
+          APPROVAL_CONFIGURED: ${{ vars.PRODUCTION_APPROVAL_CONFIGURED }}
+        run: |
+          if [ "$APPROVAL_CONFIGURED" != "true" ]; then
+            echo "Configure the production environment reviewer and set PRODUCTION_APPROVAL_CONFIGURED=true." >&2
+            exit 1
+          fi
+
+      - name: Confirm production deployment approval
+        run: echo "Production deployment approved by the GitHub environment reviewer."
+
+  deploy:
+    needs: [scan, approval]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

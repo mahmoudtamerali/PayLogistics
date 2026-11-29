@@ -44,7 +44,44 @@ jobs:
             --ignore-unfixed \
             --exit-code 1
 
+      - name: Require OWASP ZAP target for non-PR scans
+        if: ${{ github.event_name != 'pull_request' }}
+        env:
+          ZAP_TARGET_URL: ${{ vars.ZAP_TARGET_URL }}
+        run: |
+          if [ -z "$ZAP_TARGET_URL" ]; then
+            echo "ZAP_TARGET_URL must be configured for push and deployment scans." >&2
+            exit 1
+          fi
+
+      - name: OWASP ZAP baseline (deployed API, report-only)
+        if: ${{ vars.ZAP_TARGET_URL != '' }}
+        env:
+          ZAP_TARGET_URL: ${{ vars.ZAP_TARGET_URL }}
+        run: |
+          set -euo pipefail
+          ZAP_REPORT_DIR="$RUNNER_TEMP/zap-work"
+          mkdir -p "$ZAP_REPORT_DIR"
+          chmod 0777 "$ZAP_REPORT_DIR"
+          docker run --rm \
+            -v "$ZAP_REPORT_DIR:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py \
+              -t "$ZAP_TARGET_URL" \
+              -m 5 \
+              -I \
+              -r zap-report.html
+
       - name: Checkov (Terraform IaC scan, report only)
         run: |
           docker run --rm -v "$PWD:/workspace" -w /workspace bridgecrew/checkov:latest \
             --directory infra --framework terraform --soft-fail
+
+      - name: Upload OWASP ZAP report
+        if: ${{ always() && vars.ZAP_TARGET_URL != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-baseline-report
+          path: ${{ runner.temp }}/zap-work/zap-report.html
+          retention-days: 7
+          if-no-files-found: error
