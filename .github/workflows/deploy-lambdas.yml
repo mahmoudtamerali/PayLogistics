@@ -25,6 +25,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Debug context and OIDC target
+        run: |
+          set -euo pipefail
+          echo "=== Workflow Debug Output ==="
+          echo "Repository: ${{ github.repository }}"
+          echo "Ref: ${{ github.ref }}"
+          echo "Ref Name: ${{ github.ref_name }}"
+          echo "Event Name: ${{ github.event_name }}"
+          echo "Actor: ${{ github.actor }}"
+          echo "Run ID: ${{ github.run_id }}"
+          echo "AWS Region: ${{ env.AWS_REGION }}"
+          echo "Target Role ARN: ${{ vars.AWS_LAMBDA_DEPLOY_ROLE_ARN }}"
+          echo "Zip Path: ${{ env.ZIP_FILE }}"
+
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
@@ -62,29 +76,30 @@ jobs:
             cd "$BUILD_DIR"
             zip -rq "${{ env.ZIP_FILE }}" .
           )
+          ls -lh "${{ env.ZIP_FILE }}"
 
-      - name: Update all SecureCare Lambda functions
-        run: |
-          set -euo pipefail
-          FUNCTIONS=(
-            "securecare-appointments"
-            "securecare-assignments"
-            "securecare-audit"
-            "securecare-cognito-sync"
-            "securecare-erase"
-            "securecare-export"
-            "securecare-files"
-            "securecare-patients"
-            "securecare-visit-notes"
-            "securecare-incident"
-          )
-
-          for fn in "${FUNCTIONS[@]}"; do
-            echo "==> Updating $fn in ${{ env.AWS_REGION }} using ${{ env.ZIP_FILE }} ..."
-            aws lambda update-function-code \
-              --region "${{ env.AWS_REGION }}" \
-              --function-name "$fn" \
-              --zip-file "fileb://${{ env.ZIP_FILE }}" \
-              --query '{FunctionName:FunctionName,Runtime:Runtime,Handler:Handler,LastModified:LastModified}' \
-              --output table
-          done
+      # - name: Update all SecureCare Lambda functions
+      #   run: |
+      #     set -euo pipefail
+      #     FUNCTIONS=(
+      #       "securecare-appointments"
+      #       "securecare-assignments"
+      #       "securecare-audit"
+      #       "securecare-cognito-sync"
+      #       "securecare-erase"
+      #       "securecare-export"
+      #       "securecare-files"
+      #       "securecare-patients"
+      #       "securecare-visit-notes"
+      #       "securecare-incident"
+      #     )
+      #
+      #     for fn in "${FUNCTIONS[@]}"; do
+      #       echo "==> Updating $fn in ${{ env.AWS_REGION }} using ${{ env.ZIP_FILE }} ..."
+      #       aws lambda update-function-code \
+      #         --region "${{ env.AWS_REGION }}" \
+      #         --function-name "$fn" \
+      #         --zip-file "fileb://${{ env.ZIP_FILE }}" \
+      #         --query '{FunctionName:FunctionName,Runtime:Runtime,Handler:Handler,LastModified:LastModified}' \
+      #         --output table
+      #     done
