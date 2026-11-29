@@ -25,33 +25,100 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Debug context and OIDC target
-        env:
-          CONTEXT_REPOSITORY: ${{ github.repository }}
-          CONTEXT_REF: ${{ github.ref }}
-          CONTEXT_REF_NAME: ${{ github.ref_name }}
-          CONTEXT_EVENT_NAME: ${{ github.event_name }}
-          CONTEXT_ACTOR: ${{ github.actor }}
-          CONTEXT_RUN_ID: ${{ github.run_id }}
-          TARGET_ROLE_ARN: ${{ vars.AWS_LAMBDA_DEPLOY_ROLE_ARN }}
-          ZIP_PATH: ${{ env.ZIP_FILE }}
-        run: |
-          set -euo pipefail
-          echo "=== Workflow Debug Output ==="
-          echo "Repository: $CONTEXT_REPOSITORY"
-          echo "Ref: $CONTEXT_REF"
-          echo "Ref Name: $CONTEXT_REF_NAME"
-          echo "Event Name: $CONTEXT_EVENT_NAME"
-          echo "Actor: $CONTEXT_ACTOR"
-          echo "Run ID: $CONTEXT_RUN_ID"
-          echo "AWS Region: $AWS_REGION"
-          echo "Target Role ARN: $TARGET_ROLE_ARN"
-          echo "Zip Path: $ZIP_PATH"
-
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Print OIDC claims
+        env:
+          ROLE_ARN_VAR: ${{ vars.AWS_LAMBDA_DEPLOY_ROLE_ARN }}
+        run: |
+          set -euo pipefail
+          printf 'Role ARN: %s\n' "${ROLE_ARN_VAR:-<unset>}"
+          python3 - <<'PY'
+          import base64
+          import json
+          import os
+          from urllib.error import HTTPError, URLError
+          from urllib.parse import urlencode
+          from urllib.request import Request, urlopen
+
+          endpoint = os.environ.get("ACTIONS_ID_TOKEN_REQUEST_URL")
+          request_token = os.environ.get("ACTIONS_ID_TOKEN_REQUEST_TOKEN")
+          if not endpoint or not request_token:
+              raise SystemExit(
+                  "GitHub OIDC request variables are missing; check id-token: write permission."
+              )
+
+          separator = "&" if "?" in endpoint else "?"
+          request_url = (
+              f"{endpoint}{separator}{urlencode({'audience': 'sts.amazonaws.com'})}"
+          )
+          request = Request(
+              request_url,
+              headers={
+                  "Authorization": f"Bearer {request_token}",
+                  "Accept": "application/json",
+              },
+          )
+
+          try:
+              with urlopen(request, timeout=15) as response:
+                  token_response = json.load(response)
+          except HTTPError as error:
+              raise SystemExit(
+                  f"GitHub OIDC endpoint returned HTTP {error.code}."
+              ) from None
+          except URLError as error:
+              raise SystemExit(
+                  f"Could not reach the GitHub OIDC endpoint: {error.reason}"
+              ) from None
+
+          jwt = token_response.get("value") if isinstance(token_response, dict) else None
+          if not isinstance(jwt, str) or not jwt:
+              raise SystemExit("GitHub OIDC endpoint returned no token value.")
+
+          parts = jwt.split(".")
+          if len(parts) != 3:
+              raise SystemExit("GitHub OIDC endpoint returned a malformed JWT.")
+
+          encoded_payload = parts[1]
+          encoded_payload += "=" * (-len(encoded_payload) % 4)
+          try:
+              claims = json.loads(base64.urlsafe_b64decode(encoded_payload))
+          except (ValueError, json.JSONDecodeError) as error:
+              raise SystemExit("Could not decode the GitHub OIDC JWT claims.") from error
+
+          claim_names = (
+              "sub",
+              "aud",
+              "iss",
+              "repository",
+              "ref",
+              "ref_type",
+              "event_name",
+              "actor",
+              "environment",
+              "job_workflow_ref",
+          )
+          print("OIDC claims:")
+          print(
+              json.dumps(
+                  {name: claims.get(name, "<not present>") for name in claim_names},
+                  indent=2,
+              )
+          )
+          PY
+
+          echo "================ NETWORK & STS REACHABILITY ================"
+          for host in "token.actions.githubusercontent.com" "sts.${AWS_REGION}.amazonaws.com" "sts.amazonaws.com"; do
+            if getent hosts "$host" >/dev/null 2>&1; then
+              echo "[OK]     DNS resolved: $host"
+            else
+              echo "[DETECT] DNS failed: $host"
+            fi
+          done
 
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
