@@ -194,3 +194,12 @@ def _list_clinicians(auth: Any, request_id: str) -> dict[str, Any]:
     check_permission(auth, "clinician:list")
     result = list_clinicians()
     return success_response(data=result, request_id=request_id)
+
+
+
+
+
+
+
+
+
