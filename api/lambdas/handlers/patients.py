@@ -116,3 +116,17 @@ def _get_patient_audit(
     query_params = validate_query_parameters(event, {"limit", "cursor"})
     result = query_patient_audit(auth, patient_id, query_params)
     return success_response(data=result, request_id=request_id)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
