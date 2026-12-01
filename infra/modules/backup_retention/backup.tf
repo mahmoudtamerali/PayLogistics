@@ -1,36 +1,3 @@
-data "aws_s3_bucket" "existing_buckets" {
-  for_each = toset([
-    "config-bucket-199329817097",
-    "paylogistics-web-project-2026",
-    "securecare-clean-199329817097",
-    "securecare-quarantine-199329817097",
-    "securecare-uploads-199329817097"
-  ])
-  bucket = each.key
-}
-
-resource "aws_s3_bucket_versioning" "existing_buckets_versioning" {
-  for_each = data.aws_s3_bucket.existing_buckets
-  bucket   = each.value.id
-
-  versioning_configuration {
-    status = "Enabled"
-  }
-}
-
-data "aws_dynamodb_table" "existing_tables" {
-  for_each = toset([
-    "securecare-appointments",
-    "securecare-assignments",
-    "securecare-audit",
-    "securecare-data-requests",
-    "securecare-files",
-    "securecare-patients",
-    "securecare-visit-notes"
-  ])
-  name = each.key
-}
-
 resource "aws_iam_role" "backup_role" {
   name = "project-aws-backup-role"
 
@@ -62,11 +29,15 @@ resource "aws_backup_plan" "project_backup_plan" {
     rule_name         = "daily-backup-rule"
     target_vault_name = aws_backup_vault.project_vault.name
     schedule          = "cron(0 2 * * ? *)"
+
+    lifecycle {
+      delete_after = 35
+    }
   }
 }
 
 resource "aws_backup_selection" "project_backup_selection" {
-  iam_role_arn = aws_backup_role.backup_role.arn
+  iam_role_arn = aws_iam_role.backup_role.arn
   name         = "dynamodb-and-s3-selection"
   plan_id      = aws_backup_plan.project_backup_plan.id
 
