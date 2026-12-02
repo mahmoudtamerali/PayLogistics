@@ -77,7 +77,7 @@
             </svg>
           </div>
           <h3>Identity &amp; Session Integrity</h3>
-          <p>Sign-in requires verified credentials and multi-factor authentication through a dedicated identity gateway. Active sessions live strictly in ephemeral browser memory and automatically expire when you close or reload the session.</p>
+          <p>Sign-in requires verified credentials through a dedicated identity gateway (Amazon Cognito with Authorization Code + PKCE and optional multi-factor authentication). Active sessions stay confined to tab-scoped browser session memory (<code>sessionStorage</code>) with zero persistent disk cookies or <code>localStorage</code>, and are wiped automatically when you close the tab or sign out.</p>
         </div>
 
         <div class="card card-pad">
