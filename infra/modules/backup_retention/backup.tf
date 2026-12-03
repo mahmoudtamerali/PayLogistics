@@ -1,5 +1,34 @@
+locals {
+  securecare_tables = toset([
+    "securecare-appointments",
+    "securecare-assignments",
+    "securecare-audit",
+    "securecare-data-requests",
+    "securecare-files",
+    "securecare-patients",
+    "securecare-visit-notes"
+  ])
+
+  securecare_buckets = toset([
+    "config-bucket-199329817097",
+    "securecare-clean-199329817097",
+    "securecare-quarantine-199329817097",
+    "securecare-uploads-199329817097"
+  ])
+}
+
+data "aws_dynamodb_table" "securecare" {
+  for_each = local.securecare_tables
+  name     = each.key
+}
+
+data "aws_s3_bucket" "securecare" {
+  for_each = local.securecare_buckets
+  bucket   = each.key
+}
+
 resource "aws_iam_role" "backup_role" {
-  name = "project-aws-backup-role"
+  name = "securecare-aws-backup-role"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -19,14 +48,14 @@ resource "aws_iam_role_policy_attachment" "backup_policy" {
 }
 
 resource "aws_backup_vault" "project_vault" {
-  name = "project-backup-vault"
+  name = "securecare-backup-vault"
 }
 
 resource "aws_backup_plan" "project_backup_plan" {
-  name = "daily-dynamodb-s3-backup-plan"
+  name = "securecare-daily-backup-plan"
 
   rule {
-    rule_name         = "daily-backup-rule"
+    rule_name         = "daily-35d-backup-rule"
     target_vault_name = aws_backup_vault.project_vault.name
     schedule          = "cron(0 2 * * ? *)"
 
@@ -38,11 +67,11 @@ resource "aws_backup_plan" "project_backup_plan" {
 
 resource "aws_backup_selection" "project_backup_selection" {
   iam_role_arn = aws_iam_role.backup_role.arn
-  name         = "dynamodb-and-s3-selection"
+  name         = "securecare-dynamodb-and-s3-selection"
   plan_id      = aws_backup_plan.project_backup_plan.id
 
   resources = concat(
-    [for b in data.aws_s3_bucket.existing_buckets : b.arn],
-    [for t in data.aws_dynamodb_table.existing_tables : t.arn]
+    [for b in data.aws_s3_bucket.securecare : b.arn],
+    [for t in data.aws_dynamodb_table.securecare : t.arn]
   )
 }
