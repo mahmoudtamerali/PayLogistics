@@ -1,16 +1,19 @@
 # GitHub Actions workflow status
 
-Status checked on 2026-11-30. This file tracks the GitHub Actions workflows, AWS
-resources, and Phase 1 tasks listed below. Terraform-related tasks are marked
-`(waited for Yusef)` as requested. A successful workflow run confirms that run
-completed, not that the service is currently healthy.
+Status checked on 2026-12-04. This file tracks the finalized GitHub Actions
+DevSecOps pipeline, its AWS resources, and Phase 1 tasks. CI/CD is intentionally
+decoupled from Terraform provisioning: `infra/` is separate infrastructure feature
+work and is not wired into the deployment pipelines. Checkov remains in
+`security-scan.yml` as report-only (`--soft-fail`) to preserve that boundary.
+A successful workflow run confirms that run completed, not that the service is
+currently healthy.
 
 ## Phase 1 task tracker (T05–T34)
 
 Statuses are based on checked-in files and the Actions runs reviewed on 2026-11-30.
 `Done` is used only when the deliverable has evidence. `Waiting` and `Blocked` identify
-external approvals, actions, or proof still needed. Terraform and Yusef-dependent work
-is parked at the end as requested.
+external approvals, actions, or proof still needed. Terraform provisioning remains
+outside the CI/CD pipeline scope and is maintained separately.
 
 | ID | Owner | Task | Needs | Status and evidence |
 |---|---|---|---|---|
@@ -21,29 +24,29 @@ is parked at the end as requested.
 | T09 | Container | Build local records service skeleton and Dockerfile | T01 | **Done** — records-service app and Dockerfile exist. |
 | T10 | DevSecOps | Design pipeline on paper (stages, checks, gates) | T01 | **Done** — current stages, checks, approval gates, and workflow relationships are documented below. |
 | T11 | Lead | Record private-subnet network layout across two AZs, VPC endpoints, no NAT | T05 | **Done** — recorded in [decisions-network.md](../../infra/docs/decisions-network.md). |
-| T12 | Lead | Infrastructure-as-code baseline: state storage, KMS, CloudTrail, tags, network | T03, T04, T11 | **(waited for Yusef)** |
-| T13 | Lead + DevSecOps | GitHub OIDC trust, deploy role, first CI run | T03, T10, T12 | **Done for the GitHub Actions roles** — recorded runs successfully assumed OIDC roles and security CI passed; baseline IaC completion remains T12. |
+| T12 | Lead | Infrastructure-as-code baseline: state storage, KMS, CloudTrail, tags, network | T03, T04, T11 | **Out of CI/CD Pipeline Scope (Decoupled Infrastructure Feature Work)** — maintained separately in `infra/`. |
+| T13 | Lead + DevSecOps | GitHub OIDC trust, deploy role, first CI run | T03, T10, T12 | **Done** — recorded runs successfully assumed the configured GitHub OIDC roles and the security CI completed successfully. |
 | T14 | Lead | Deploy skeleton end to end | T08, T12, T13 | **Done** — the API/OpenAPI documentation reflects the deployed dev API and a frontend deployment succeeded; current Lambda code-update verification is tracked below as an operational follow-up. |
 | T15 | All | README run instructions and one merged pull request per person | T03, T09, T14 | **Deferred by Lead** — run instructions exist; the team PR evidence is intentionally skipped for now and this task is not marked complete. |
 | T16 | Lead | Set up task board and weekly rhythm | T01 | **Deferred by Lead** — GitHub Projects board is skipped for now; [weekly cadence](../../docs/phase1-weekly-rhythm.md) is documented. |
 | T17 | Lead | Gate 0 passed | T02, T06, T07, T15, T16 | **Not passed; sign-off deferred** — Lead requested skipping the human-evidence items for now. |
 | T18 | DevSecOps | Gitleaks secrets scan in CI | T13 | **Done** — configured and passed in the latest recorded security scan. |
 | T19 | DevSecOps | Semgrep or CodeQL SAST in CI | T13 | **Done** — Semgrep is configured and passed in the latest recorded security scan. |
-| T20 | DevSecOps | Trivy dependency and Checkov infrastructure scans in CI | T13 | **Done** — both are configured; Trivy blocks fixable HIGH/CRITICAL findings, while Checkov reports only. |
-| T21 | Lead + AppSec | Review/tune checks to block real problems without noise | T18, T19, T20 | **Done (technical review)** — scan thresholds and the first ZAP report findings are reviewed below; owner sign-off is deferred. |
-| T22 | API + Container | Prepare infrastructure-as-code modules | T12 | **(waited for Yusef)** — module code exists; completion is parked. |
-| T23 | Lead | ECR repositories with scan-on-push | T12 | **(waited for Yusef)** — Terraform provisioning/configuration verification is parked. |
-| T24 | DevSecOps | Build stage: build and scan images | T13, T23 | **Done** — scanner image rebuild and image-gate workflows build and scan images; recorded runs passed. |
+| T20 | DevSecOps | Trivy dependency and Checkov infrastructure scans in CI | T13 | **Done** — Trivy blocks fixable HIGH/CRITICAL findings; Checkov scans Terraform in report-only mode (`--soft-fail`) by design. Both completed in recorded scan runs. |
+| T21 | Lead + AppSec | Review/tune checks to block real problems without noise | T18, T19, T20 | **Done** — scan thresholds and the first ZAP report findings were reviewed; owner sign-off is tracked separately. |
+| T22 | API + Container | Prepare infrastructure-as-code modules | T12 | **Out of CI/CD Pipeline Scope (Decoupled Infrastructure Feature Work)** — maintained separately in `infra/`. |
+| T23 | Lead | ECR repositories with scan-on-push | T12 | **Out of CI/CD Pipeline Scope (Decoupled Infrastructure Feature Work)** — maintained separately in `infra/`. |
+| T24 | DevSecOps | Build stage: build and scan images | T13, T23 | **Done** — scanner rebuild and image-gate workflows build and scan images; recorded runs passed. |
 | T25 | DevSecOps | Sign images with Cosign | T24 | **Done** — the scanner rebuild workflow signs the pushed image; a scheduled run passed. |
 | T26 | DevSecOps | Deploy stage with approval | T12, T13 | **Blocked on repository admin setup** — all AWS-write jobs now wait for a `production` environment approval; the environment reviewer and `PRODUCTION_APPROVAL_CONFIGURED=true` must be configured by a repository admin before deploy jobs can proceed. |
 | T27 | Compliance | Control matrix v1 and risk register v1 | T06, T07 | **Drafts prepared; Compliance sign-off deferred** — [control-matrix v1 draft](../../docs/phase1-control-matrix-v1.md) and [risk-register v1 draft](../../docs/risk-register-v1.md) are ready for review; they are not approved or treated as complete. |
 | T28 | AppSec | OWASP ZAP baseline scan in pipeline | T14, T26 | **Done** — GitHub Actions run 46321843499 completed the baseline and uploaded `zap-baseline-report` for seven days; the report records warnings and limited 403 coverage, detailed below. |
 | T29 | AppSec | Threat model and secure coding checklist | T06 | **Done (deliverables prepared)** — [threat model and secure-coding checklist](../../docs/threat-model-and-secure-coding-checklist.md) added. |
 | T30 | DevSecOps | Secrets handling plan (Secrets Manager, no keys in code) | T18 | **Done** — [secret-rotation.md](../../docs/secret-rotation.md) documents secret handling; GitHub AWS access uses OIDC rather than long-lived AWS keys. |
-| T31 | DevSecOps | Deploy any tag to a separate weak-v1 demo stack | T26 | **Parked for Yusef/infra** — a separate demo stack is not provisioned; do not deploy a demo tag into production resources. |
+| T31 | DevSecOps | Deploy any tag to a separate weak-v1 demo stack | T26 | **Out of CI/CD Pipeline Scope (Decoupled Infrastructure Feature Work)** — any demo stack is maintained separately from deployment workflows. |
 | T32 | DevSecOps | Planted-secret demo showing the pipeline catches it | T18, T20, T24 | **Done** — [demo workflow](./planted-secret-demo.yml) passed in GitHub run 46321843519; the synthetic key was generated only in runner temp storage and redacted. |
-| T33 | DevSecOps | Pipeline architecture document | T24, T25, T26, T28 | **Done (documented)** — this README now records the scan, approval, deploy, image-gate, and ZAP architecture. |
-| T34 | Lead | Gate 1 passed | T21, T22, T25, T27–T33 | **Not passed; sign-off deferred** — Lead requested skipping human sign-offs; Yusef-dependent work remains parked. |
+| T33 | DevSecOps | Pipeline architecture document | T24, T25, T26, T28 | **Done** — this README documents the scan, approval, deploy, image-gate, and ZAP architecture. |
+| T34 | Lead | Gate 1 passed | T21, T22, T25, T27–T33 | **Not passed; sign-off deferred** — human sign-offs remain outstanding; T12, T22, T23, and T31 are separate infrastructure work, not CI/CD deliverables. |
 
 ## T21 review decision
 
@@ -52,8 +55,9 @@ is parked at the end as requested.
   for tuning without blocking this phase.
 - **Trivy:** keep fixable HIGH/CRITICAL findings blocking; unfixed findings remain reported
   for triage instead of creating an un-actionable gate.
-- **Checkov:** keep findings report-only while the Terraform baseline is parked; scanner
-  execution errors still fail the job.
+- **Checkov:** keep findings report-only (`--soft-fail`). Terraform provisioning is
+  independent infrastructure work, so IaC findings do not gate application build or
+  deployment workflows; scanner execution errors still fail the job.
 - **OWASP ZAP:** keep baseline findings report-only for initial rollout (`-I`); execution
   errors fail the scan job and the report is retained for seven days.
 
@@ -127,7 +131,9 @@ flowchart LR
   PR --> IMG["Image gate: records + scanner (no AWS writes)"]
 ```
 
-The security scan includes Gitleaks, Semgrep, Trivy, OWASP ZAP, and Checkov. Every
+The security scan includes Gitleaks, Semgrep, Trivy, OWASP ZAP, and report-only Checkov.
+Terraform provisioning, formatting, validation, plans, and applies are not part of this
+pipeline. Every
 AWS-write job waits for that scan and then a separate GitHub `production` environment
 approval job. AWS OIDC credentials are not exposed to the approval job. The deploy
 job also fails closed until an admin sets the approval configuration variable described
@@ -142,7 +148,7 @@ No ZAP process runs on the developer's computer.
 
 | Workflow | Purpose | GitHub variables / AWS resources |
 |---|---|---|
-| `security-scan.yml` | Gitleaks, Semgrep, Trivy, passive OWASP ZAP against the deployed API, and Checkov; reusable by deploy workflows | Built-in `GITHUB_TOKEN`; repository variable `ZAP_TARGET_URL`; ZAP report artifact (7 days); no AWS credentials |
+| `security-scan.yml` | Gitleaks, Semgrep, Trivy, passive OWASP ZAP against the deployed API, and report-only Checkov (`--soft-fail`); reusable by deploy workflows | Built-in `GITHUB_TOKEN`; repository variable `ZAP_TARGET_URL`; ZAP report artifact (7 days); no AWS credentials |
 | `planted-secret-demo.yml` | Manually demonstrate Gitleaks detection using an ephemeral synthetic key | GitHub-hosted runner only; no AWS credentials; canary value is not uploaded |
 | `deploy-frontend.yml` | Sync `frontend/` to S3, then invalidate CloudFront | `AWS_FRONTEND_ROLE_ARN`; bucket `paylogistics-web-project-2026`; distribution `EU8I1IJY0Z7V8`; region `eu-west-1` |
 | `deploy-lambdas.yml` | Package `api/lambdas/` and update configured Lambda functions | `AWS_LAMBDA_DEPLOY_ROLE_ARN`; region `eu-west-1`; function names listed below |
@@ -206,10 +212,15 @@ scan against the deployed API URL; non-PR scans fail if `ZAP_TARGET_URL` is miss
 Findings are report-only for the initial rollout. The report artifact is retained for
 seven days.
 
-## Parked for Yusef / IaC (do last)
+## Out of CI/CD pipeline scope: independent Terraform feature work
 
-- **T12, T22, T23:** Terraform baseline/modules/ECR provisioning remain marked
-  `(waited for Yusef)` and are intentionally not being changed here.
-- **T31:** separate weak-v1 demo stack depends on infrastructure not yet provisioned.
-- **T34:** Gate 1 remains blocked until the above tasks and required approvals/evidence
-  are complete.
+The DevSecOps CI/CD pipeline scope is finalized and intentionally decoupled from
+Terraform infrastructure provisioning. T12 (baseline), T22 (modules), T23 (ECR), and
+T31 (tagged demo stack) remain independent infrastructure feature work maintained
+separately under `infra/`; they are not prerequisites for or wired into the application
+deployment pipelines. Checkov remains a report-only inventory scan in
+[`security-scan.yml`](./security-scan.yml) and does not gate deployments.
+
+T34 Gate 1 remains a separate project sign-off and is not implied by completion of the
+DevSecOps pipeline deliverables. Required human approvals and evidence are tracked
+above.
