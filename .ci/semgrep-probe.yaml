@@ -1,0 +1,7 @@
+rules:
+  - id: ci-gate-verification.benign-marker
+    message: Synthetic marker used to verify the CI failure path.
+    severity: ERROR
+    languages:
+      - python
+    pattern: print("CI_GATE_PROBE")

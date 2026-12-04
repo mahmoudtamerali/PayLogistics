@@ -1,0 +1,50 @@
+name: ci-gate-verification
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - ".ci/**"
+      - ".github/workflows/ci-gate-verification.yml"
+      - ".github/workflows/security-scan.yml"
+      - "infra/scripts/image_gate.py"
+
+permissions:
+  contents: read
+
+jobs:
+  semgrep-probe:
+    name: Synthetic Semgrep failure-path probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Semgrep gate probe (benign marker)
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:latest \
+            semgrep scan --config .ci/semgrep-probe.yaml --metrics=off --severity ERROR --error .ci/semgrep-probe.py
+
+  image-gate-probe:
+    name: Synthetic image-gate failure-path probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Image gate rejects synthetic fixable HIGH finding
+        run: python3 infra/scripts/image_gate.py --report .ci/trivy-probe.json
+
+  approval-guard-probe:
+    name: Synthetic fail-closed approval guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Require production approval to be configured
+        env:
+          APPROVAL_CONFIGURED: "false"
+        run: |
+          if [ "$APPROVAL_CONFIGURED" != "true" ]; then
+            echo "Configure the production environment reviewer and set PRODUCTION_APPROVAL_CONFIGURED=true." >&2
+            exit 1
+          fi
