@@ -39,6 +39,8 @@
 | **Fail-Closed Malware Quarantine (`#files`)** | **Patient Profile & Data Rights (`#privacy`)** |
 | ![Lab Documents and ClamAV Quarantine](docs/images/portal-lab-quarantine.png)<br><sub>Clean uploads (`5.88 MB`) transition to `Verified` with presigned download; the EICAR test file (`68 B`) stays `Blocked`.</sub> | ![Profile and Data Rights](docs/images/portal-profile-privacy.png)<br><sub>Self-service profile rectification, machine-readable JSON record export, and `Request ID`-tracked data erasure.</sub> |
 
+> See the complete **28-screenshot live portal walkthrough** in [`docs/portal-screenshots/`](docs/portal-screenshots/README.md) and the **one-page project infographic** in [`docs/images/securecare-infographic.png`](docs/images/securecare-infographic.png).
+
 ---
 
 ## Security Architecture by Layer
@@ -88,9 +90,12 @@
 ├── api/
 │   ├── lambdas/             # 9 Python 3.12 Lambdas (handlers, services, models, RBAC & KMS S3 helpers)
 │   └── openapi.yaml         # Exported API Gateway OpenAPI 3.0.1 specification
-├── docs/                    # Final report, architecture guide, threat model, compliance matrix, pipeline evidence & runbooks
-│   ├── images/              # Architecture banner (securecare-architecture.png) & redacted live portal walkthrough screenshots
+├── docs/                    # Organized documentation hub (see docs/README.md)
+│   ├── edge-frontend-report/# Frontend, S3 OAC, CloudFront CSP & AWS WAF live test report + 14 screenshots
+│   ├── images/              # Architecture banner, DEPI infographic & redacted README walkthrough visuals
 │   ├── pipeline-report/     # DevSecOps pipeline report & 37 CI/CD workflow verification screenshots
+│   ├── portal-screenshots/  # Complete 28-screenshot visual archive of outship.me (PII redacted)
+│   ├── reports/             # Team deliverable PDFs (Project Guide, AWS Impl, Compliance, Containers, TF Import)
 │   ├── SecureCare_Health_Final_Report.pdf
 │   ├── SecureCare_AWS_Console_Implementation_Guide_v5.md
 │   ├── phase1-requirements-and-data-flow.md
@@ -155,14 +160,21 @@ curl -i "https://outship.me/?q=%3Cscript%3Ealert(1)%3C/script%3E"
 
 ## Documentation Index
 
+Browse the full documentation hub in [`docs/README.md`](docs/README.md), or jump straight to key deliverables:
+
 | Document | Focus |
 | :--- | :--- |
 | [`docs/SecureCare_Health_Final_Report.pdf`](docs/SecureCare_Health_Final_Report.pdf) | Comprehensive final project report covering architecture, security controls, compliance & testing |
-| [`docs/pipeline-report/DevSecOps-Pipeline-Report.md`](docs/pipeline-report/DevSecOps-Pipeline-Report.md) | DevSecOps CI/CD architecture, security gates, OIDC workflows & live test evidence |
-| [`docs/SecureCare_AWS_Console_Implementation_Guide_v5.md`](docs/SecureCare_AWS_Console_Implementation_Guide_v5.md) | Authoritative AWS Console blueprint for DynamoDB schemas, IAM policies, Cognito & Lambdas |
+| [`docs/reports/SecureCare-Project-Guide.pdf`](docs/reports/SecureCare-Project-Guide.pdf) | Consolidated project guide combining architecture, operations & walkthroughs |
+| [`docs/edge-frontend-report/frontend-cloudfront-waf-report.md`](docs/edge-frontend-report/frontend-cloudfront-waf-report.md) | Frontend, private S3 OAC, CloudFront CSP/Brotli & AWS WAF live attack test report (`14` screenshots) |
+| [`docs/pipeline-report/DevSecOps-Pipeline-Report.md`](docs/pipeline-report/DevSecOps-Pipeline-Report.md) | DevSecOps CI/CD architecture, security gates, OIDC workflows & live test evidence (`37` screenshots) |
+| [`docs/portal-screenshots/README.md`](docs/portal-screenshots/README.md) | Complete `28`-screenshot visual walkthrough of `https://outship.me` & Patient Portal |
+| [`docs/reports/AWS-Implementation-Documentation.pdf`](docs/reports/AWS-Implementation-Documentation.pdf) | Backend API, Cognito, KMS & IAM implementation documentation ([Console Guide v5](docs/SecureCare_AWS_Console_Implementation_Guide_v5.md)) |
+| [`docs/reports/Container-and-Monitoring-Documentation.pdf`](docs/reports/Container-and-Monitoring-Documentation.pdf) | Private VPC, ECS Fargate containers, CloudWatch alarms & incident automation documentation |
+| [`docs/reports/Importing-Existing-AWS-Resources-into-Terraform.pdf`](docs/reports/Importing-Existing-AWS-Resources-into-Terraform.pdf) | Account-wide AWS-to-Terraform import guide ([`infra/terraform-import/`](infra/terraform-import/README.md)) |
 | [`docs/phase1-requirements-and-data-flow.md`](docs/phase1-requirements-and-data-flow.md) | Functional requirements, trust boundaries & end-to-end data flow |
 | [`docs/threat-model-and-secure-coding-checklist.md`](docs/threat-model-and-secure-coding-checklist.md) | Application threat model & secure coding controls |
-| [`docs/compliance-control-matrix.xlsx`](docs/compliance-control-matrix.xlsx) | Compliance control mapping ([control matrix draft](docs/phase1-control-matrix-v1.md) · [risk register](docs/risk-register-v1.md)) |
+| [`docs/reports/Compliance-Report.pdf`](docs/reports/Compliance-Report.pdf) | Healthcare compliance report ([Excel matrix](docs/compliance-control-matrix.xlsx) · [control draft](docs/phase1-control-matrix-v1.md) · [risk register](docs/risk-register-v1.md)) |
 | [`docs/Incident-Response-Playbook.pdf`](docs/Incident-Response-Playbook.pdf) | Incident response procedures ([malware tabletop exercise](docs/tabletop-incident.md)) |
 | [`docs/demo-runbook.md`](docs/demo-runbook.md) | Live 10-minute security & Gate 3 demonstration script |
 | [`docs/secret-rotation.md`](docs/secret-rotation.md) | Zero-downtime internal token rotation runbook |
