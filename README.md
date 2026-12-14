@@ -29,6 +29,18 @@
 
 ---
 
+## Live Portal & Security Walkthrough
+
+| Public Storefront (`https://outship.me/`) | Trust Center (`security.html`) |
+| :---: | :---: |
+| ![SecureCare Health Landing Page](docs/images/portal-landing.png)<br><sub>Public clinic storefront served privately from S3 via CloudFront OAC, TLS 1.2+, and AWS WAFv2.</sub> | ![SecureCare Health Trust Center](docs/images/portal-trust-center.png)<br><sub>Public security overview covering PKCE + MFA, care-team RBAC, upload screening, and audit logging.</sub> |
+| **Cognito PKCE Auth Gate (`portal.html`)** | **Patient Portal Overview (`#overview`)** |
+| ![Portal Authentication Gate](docs/images/portal-auth-gate.png)<br><sub>Unauthenticated clinical portal gate redirecting into Amazon Cognito Hosted UI (Authorization Code + PKCE).</sub> | ![Patient Portal Overview](docs/images/portal-overview.png)<br><sub>Live patient dashboard displaying upcoming consultations alongside diagnostic scan verdicts (`Verified` vs `Blocked`).</sub> |
+| **Fail-Closed Malware Quarantine (`#files`)** | **Patient Profile & Data Rights (`#privacy`)** |
+| ![Lab Documents and ClamAV Quarantine](docs/images/portal-lab-quarantine.png)<br><sub>Clean uploads (`5.88 MB`) transition to `Verified` with presigned download; the EICAR test file (`68 B`) stays `Blocked`.</sub> | ![Profile and Data Rights](docs/images/portal-profile-privacy.png)<br><sub>Self-service profile rectification, machine-readable JSON record export, and `Request ID`-tracked data erasure.</sub> |
+
+---
+
 ## Security Architecture by Layer
 
 ### 1. Edge Defense, Private Hosting & Browser Security (`frontend/`, CloudFront, AWS WAF)
@@ -36,7 +48,7 @@
 - **Encrypted Delivery & Single-Domain Proxy (`https://outship.me`):** CloudFront (`paylogistics-dist`) enforces HTTP `301` redirects to HTTPS, rejects legacy TLS 1.1 handshakes (TLS 1.2+ only), applies Brotli edge compression on static assets (~71%–79% smaller transfers), and routes `/api/*` uncached to API Gateway.
 - **Custom Content Security Policy (`SecureCare-CSP-HeadersPolicy`):** Overrides origin headers across both `/` and `/api/*` to enforce `Strict-Transport-Security` (`max-age=31536000`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, and `Content-Security-Policy` (`default-src 'self'`, `frame-ancestors 'none'`, and `connect-src` restricted strictly to `'self'`, Amazon Cognito, and S3 presigned buckets).
 - **AWS WAFv2 (`SecureCare-WAF`):** Inspects CloudFront traffic globally using `AWSManagedRulesCommonRuleSet`, `AWSManagedRulesSQLiRuleSet`, `AWSManagedRulesAPISecurityRuleSet`, and a per-IP `Rate_Limiting_Rule` (`500` requests per `5` minutes), streaming blocked events to CloudWatch Logs Insights (`aws-waf-logs-securecare`).
-- **XSS-Safe Zero-Dependency Frontend:** Pure HTML, CSS, and native ES modules ([`frontend/`](frontend/README.md)) render backend responses with safe DOM text methods (`document.createElement` / `textContent`), with zero `innerHTML`, `eval()`, or third-party CDN script dependencies.
+- **XSS-Safe Zero-Dependency Frontend ([`frontend/`](frontend/README.md)):** Six-page public clinic site (`index.html`, `about.html`, `privacy.html`, `security.html`, `contact.html`, `terms.html`) with live session awareness plus the role-adapted clinical SPA (`portal.html`) implementing all `17` API paths (`22` operations in [`frontend/js/api.js`](frontend/js/api.js)). Backend data renders strictly via safe DOM text methods (`document.createElement` / `textContent`), with zero `innerHTML`, `eval()`, or third-party CDN script dependencies.
 
 ### 2. Identity, RBAC & Serverless Backend (`api/`)
 - **Cognito OAuth 2.0 + PKCE:** Users authenticate via Amazon Cognito Hosted UI (`eu-west-1_S51fCYW5c`) using Authorization Code flow with PKCE. Tokens reside strictly in tab-scoped `sessionStorage` (`IdToken` sent in `Authorization`), with a `15`-second monitor ([`frontend/js/portal.js`](frontend/js/portal.js)) that automatically refreshes sessions near expiry and signs out if refresh fails.
@@ -49,16 +61,16 @@
 | **`staff`** | Scheduling and non-clinical patient coordination (blocked from clinical visit notes) |
 | **`admin`** | Doctor-patient assignment governance, audit log search (`securecare-audit`) & system oversight |
 
-- **Encrypted Clinical Data Vault:** Seven DynamoDB tables (`securecare-patients`, `securecare-assignments`, `securecare-appointments`, `securecare-visit-notes`, `securecare-files`, `securecare-audit`, `securecare-data-requests`) encrypted with customer-managed AWS KMS (`alias/securecare-data`). Erasure requests persist as `PENDING_APPROVAL` and fail closed without an approved workflow.
+- **Encrypted Clinical Data Vault & Patient Data Rights:** Seven DynamoDB tables (`securecare-patients`, `securecare-assignments`, `securecare-appointments`, `securecare-visit-notes`, `securecare-files`, `securecare-audit`, `securecare-data-requests`) encrypted with customer-managed AWS KMS (`alias/securecare-data`). Appointment booking enforces `30`-minute UTC slots (`:00` or `:30`) across `consultation`, `follow_up`, and `lab_visit` visit types, while patient self-service (`#privacy`) supports contact rectification, JSON record export (`securecare-export`), and `Request ID`-tracked erasure requests that persist as `PENDING_APPROVAL` and fail closed without an approved workflow.
 
 ### 3. Zero-Internet VPC, Malware Quarantine & Private Containers (`scanner/`, `records-service/`, `infra/`)
 - **Presigned Direct Uploads (`securecare-uploads-199329817097`):** Patients upload files (PDF/PNG/JPEG, up to 10 MB) straight to S3 via short-lived SSE-KMS pre-signed `PUT` URLs with CORS restricted to `https://outship.me` (plus local dev ports).
 - **Zero-Internet Private VPC (`securecare-vpc`, `10.20.0.0/16`):** Two private subnets across two AZs with **no Internet Gateway and no NAT Gateway** ([`infra/docs/decisions-network.md`](infra/docs/decisions-network.md)). Containers communicate over AWS Gateway Endpoints (`S3`, `DynamoDB`) and Interface Endpoints (`ECR`, `SQS`, `Logs`, `KMS`, `Secrets Manager`).
 - **Fail-Closed ECS Fargate ClamAV Scanner ([`scanner/`](scanner/README.md)):**
-  - Uploads start as `PENDING_SCAN` in DynamoDB and **cannot be downloaded**.
+  - Uploads start as `PENDING_SCAN` in DynamoDB (`Processing` in the portal UI) and **cannot be downloaded**.
   - S3 `ObjectCreated` events trigger SQS (`securecare-scan`, backed by a DLQ); `scanner/worker.py` streams objects directly into `clamd` memory with zero disk writes.
-  - **Clean files** move to `securecare-clean-199329817097` → invokes `securecare-files` Lambda → marks status `CLEAN` (**Verified**).
-  - **Infected or oversized files** (verified end-to-end with the EICAR test signature) move to `securecare-quarantine-199329817097` → invokes `securecare-files` Lambda → marks status `QUARANTINED` (**Blocked**) and triggers a CloudWatch alarm.
+  - **Clean files** move to `securecare-clean-199329817097` → invokes `securecare-files` Lambda → marks status `CLEAN` (**Verified**, enabling short-lived presigned download).
+  - **Infected or oversized files** (verified end-to-end with the EICAR test signature) move to `securecare-quarantine-199329817097` → invokes `securecare-files` Lambda → marks status `QUARANTINED` (**Blocked**, keeping download disabled) and triggers a CloudWatch alarm.
 - **Private Records Service ([`records-service/`](records-service/README.md)):** Hardened FastAPI service (`port 8080`, non-root user, read-only root filesystem) behind an internal ALB, protected by Secrets Manager internal token rotation ([`docs/secret-rotation.md`](docs/secret-rotation.md)).
 
 ### 4. DevSecOps CI/CD, IaC & Incident Automation (`.github/workflows/`, `infra/`)
@@ -76,8 +88,10 @@
 ├── api/
 │   ├── lambdas/             # 9 Python 3.12 Lambdas (handlers, services, models, RBAC & KMS S3 helpers)
 │   └── openapi.yaml         # Exported API Gateway OpenAPI 3.0.1 specification
-├── docs/                    # Architecture guide, threat model, compliance matrix, runbooks & IR playbook
-│   ├── images/              # Architecture banner asset (securecare-architecture.png)
+├── docs/                    # Final report, architecture guide, threat model, compliance matrix, pipeline evidence & runbooks
+│   ├── images/              # Architecture banner (securecare-architecture.png) & redacted live portal walkthrough screenshots
+│   ├── pipeline-report/     # DevSecOps pipeline report & 37 CI/CD workflow verification screenshots
+│   ├── SecureCare_Health_Final_Report.pdf
 │   ├── SecureCare_AWS_Console_Implementation_Guide_v5.md
 │   ├── phase1-requirements-and-data-flow.md
 │   ├── threat-model-and-secure-coding-checklist.md
@@ -142,6 +156,8 @@ curl -i "https://outship.me/?q=%3Cscript%3Ealert(1)%3C/script%3E"
 
 | Document | Focus |
 | :--- | :--- |
+| [`docs/SecureCare_Health_Final_Report.pdf`](docs/SecureCare_Health_Final_Report.pdf) | Comprehensive final project report covering architecture, security controls, compliance & testing |
+| [`docs/pipeline-report/DevSecOps-Pipeline-Report.md`](docs/pipeline-report/DevSecOps-Pipeline-Report.md) | DevSecOps CI/CD architecture, security gates, OIDC workflows & live test evidence |
 | [`docs/SecureCare_AWS_Console_Implementation_Guide_v5.md`](docs/SecureCare_AWS_Console_Implementation_Guide_v5.md) | Authoritative AWS Console blueprint for DynamoDB schemas, IAM policies, Cognito & Lambdas |
 | [`docs/phase1-requirements-and-data-flow.md`](docs/phase1-requirements-and-data-flow.md) | Functional requirements, trust boundaries & end-to-end data flow |
 | [`docs/threat-model-and-secure-coding-checklist.md`](docs/threat-model-and-secure-coding-checklist.md) | Application threat model & secure coding controls |
