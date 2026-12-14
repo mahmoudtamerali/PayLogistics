@@ -10,6 +10,7 @@ Organized documentation, architecture guides, compliance artifacts, verification
 docs/
 ├── README.md                                  # This index
 ├── SecureCare_Health_Final_Report.pdf         # Comprehensive project final report
+├── SecureCare_Health_Final_Presentation.pptx  # Final project presentation deck (67 slides)
 ├── SecureCare_AWS_Console_Implementation_Guide_v5.md
 ├── Incident-Response-Playbook.pdf
 ├── compliance-control-matrix.xlsx
@@ -35,6 +36,7 @@ docs/
 | Document / Asset | Focus |
 | :--- | :--- |
 | [`SecureCare_Health_Final_Report.pdf`](SecureCare_Health_Final_Report.pdf) | Full DEPI Round 5 final project report covering architecture, security controls, compliance & testing |
+| [`SecureCare_Health_Final_Presentation.pptx`](SecureCare_Health_Final_Presentation.pptx) | Final DEPI Round 5 presentation slide deck (`67` slides) |
 | [`reports/SecureCare-Project-Guide.pdf`](reports/SecureCare-Project-Guide.pdf) | Consolidated end-to-end project guide combining architecture, operations, and walkthroughs |
 | [`images/securecare-architecture.png`](images/securecare-architecture.png) | End-to-end AWS layered security architecture diagram |
 | [`images/securecare-infographic.png`](images/securecare-infographic.png) | One-page DEPI Round 5 executive project infographic |

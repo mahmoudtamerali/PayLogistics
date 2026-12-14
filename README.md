@@ -97,6 +97,7 @@
 │   ├── portal-screenshots/  # Complete 28-screenshot visual archive of outship.me (PII redacted)
 │   ├── reports/             # Team deliverable PDFs (Project Guide, AWS Impl, Compliance, Containers, TF Import)
 │   ├── SecureCare_Health_Final_Report.pdf
+│   ├── SecureCare_Health_Final_Presentation.pptx
 │   ├── SecureCare_AWS_Console_Implementation_Guide_v5.md
 │   ├── phase1-requirements-and-data-flow.md
 │   ├── threat-model-and-secure-coding-checklist.md
@@ -165,6 +166,7 @@ Browse the full documentation hub in [`docs/README.md`](docs/README.md), or jump
 | Document | Focus |
 | :--- | :--- |
 | [`docs/SecureCare_Health_Final_Report.pdf`](docs/SecureCare_Health_Final_Report.pdf) | Comprehensive final project report covering architecture, security controls, compliance & testing |
+| [`docs/SecureCare_Health_Final_Presentation.pptx`](docs/SecureCare_Health_Final_Presentation.pptx) | Final DEPI Round 5 presentation slide deck (`67` slides) |
 | [`docs/reports/SecureCare-Project-Guide.pdf`](docs/reports/SecureCare-Project-Guide.pdf) | Consolidated project guide combining architecture, operations & walkthroughs |
 | [`docs/edge-frontend-report/frontend-cloudfront-waf-report.md`](docs/edge-frontend-report/frontend-cloudfront-waf-report.md) | Frontend, private S3 OAC, CloudFront CSP/Brotli & AWS WAF live attack test report (`14` screenshots) |
 | [`docs/pipeline-report/DevSecOps-Pipeline-Report.md`](docs/pipeline-report/DevSecOps-Pipeline-Report.md) | DevSecOps CI/CD architecture, security gates, OIDC workflows & live test evidence (`37` screenshots) |
