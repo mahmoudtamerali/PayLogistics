@@ -101,6 +101,7 @@
 │   ├── examples/phase1-plan-only/
 │   ├── modules/
 │   ├── scripts/             # Isolation probes, Trivy image gate, recovery timing & Gate 3 evidence runner
+│   ├── terraform-import/    # Imported live AWS Terraform configuration & stage import blocks (520 resources)
 │   └── tests/               # Infrastructure & incident automation unit tests (pytest)
 ├── records-service/         # Private FastAPI container service (ECS behind internal ALB)
 └── scanner/                 # ECS Fargate ClamAV SQS worker, Dockerfile, EICAR generator & unit tests

@@ -1,0 +1,35 @@
+Lambda securecare-appointments: role=securecare-appointments-role handler=handlers.appointments.handler package=Zip
+Lambda securecare-assignments: role=securecare-assignments-role handler=handlers.assignments.handler package=Zip
+Lambda securecare-audit: role=securecare-audit-role handler=handlers.audit_log.handler package=Zip
+Lambda securecare-cognito-sync: role=securecare-cognito-sync-role handler=handlers.cognito_sync.handler package=Zip
+Lambda securecare-erase: role=securecare-erase-role handler=handlers.erase_data.handler package=Zip
+Lambda securecare-export: role=securecare-export-role handler=handlers.export_data.handler package=Zip
+Lambda securecare-files: role=securecare-files-role handler=handlers.files.handler package=Zip
+Lambda securecare-incident: role=securecare-incident-lambda handler=handler.handler package=Zip
+Lambda securecare-patients: role=securecare-patients-role handler=handlers.patients.handler package=Zip
+Lambda securecare-visit-notes: role=securecare-visit-notes-role handler=handlers.visit_notes.handler package=Zip
+Elastic IP eipalloc-0810c9b0d8fde0128 34.248.233.154: in use
+Elastic IP eipalloc-083f67994f6644ba8 40.180.87.72: in use
+CloudFormation stack jobs: 19 resources
+    AWS::ElasticLoadBalancingV2::Listener arn:aws:elasticloadbalancing:eu-west-1:199329817097:listener/app/paylogistics-alb/c4d406cdc9d279a5/97481807b82d80c6  <-- ALSO IN IMPORT FILES, remove that import block
+    AWS::EC2::SecurityGroup sg-0efdffffd3a5147fa  <-- ALSO IN IMPORT FILES, remove that import block
+    AWS::ElasticLoadBalancingV2::TargetGroup arn:aws:elasticloadbalancing:eu-west-1:199329817097:targetgroup/paylogistics-alb-tg/e1df3addbb5e7971  <-- ALSO IN IMPORT FILES, remove that import block
+    AWS::ElasticLoadBalancingV2::LoadBalancer arn:aws:elasticloadbalancing:eu-west-1:199329817097:loadbalancer/app/paylogistics-alb/c4d406cdc9d279a5  <-- ALSO IN IMPORT FILES, remove that import block
+    AWS::ECS::Cluster paylogistics-ecs-cluster  <-- ALSO IN IMPORT FILES, remove that import block
+    AWS::IAM::Role paylogistics-ecs-execution-role  <-- ALSO IN IMPORT FILES, remove that import block
+    AWS::Logs::LogGroup /ecs/paylogistics-ecs-task  <-- ALSO IN IMPORT FILES, remove that import block
+    AWS::ECS::Service arn:aws:ecs:eu-west-1:199329817097:service/paylogistics-ecs-cluster/paylogistics-ecs-service
+    AWS::ECS::TaskDefinition arn:aws:ecs:eu-west-1:199329817097:task-definition/paylogistics-ecs-task:2  <-- ALSO IN IMPORT FILES, remove that import block
+    AWS::EC2::SecurityGroup sg-0dfd1dc605ba9f413  <-- ALSO IN IMPORT FILES, remove that import block
+    AWS::EC2::InternetGateway igw-04083daec2a49cdf5  <-- ALSO IN IMPORT FILES, remove that import block
+    AWS::EC2::VPCGatewayAttachment IGW|vpc-02e028561f9d49430
+    AWS::EC2::Route rtb-0c77012c6fe43ec58|0.0.0.0/0
+    AWS::EC2::RouteTable rtb-0c77012c6fe43ec58  <-- ALSO IN IMPORT FILES, remove that import block
+    AWS::EC2::Subnet subnet-075960f9041998fc5  <-- ALSO IN IMPORT FILES, remove that import block
+    AWS::EC2::SubnetRouteTableAssociation rtbassoc-02949c8fe4a50d2b9
+    AWS::EC2::Subnet subnet-03c2cc38dc1a0f953  <-- ALSO IN IMPORT FILES, remove that import block
+    AWS::EC2::SubnetRouteTableAssociation rtbassoc-051a0d23f5e39175b
+    AWS::EC2::VPC vpc-02e028561f9d49430  <-- ALSO IN IMPORT FILES, remove that import block
+
+ERRORS:
+none

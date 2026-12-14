@@ -1,0 +1,8 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.bak
+crash.log
+*.zip
+!placeholder.zip
